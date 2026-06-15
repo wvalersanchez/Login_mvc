@@ -1,0 +1,57 @@
+services:
+  web:
+    image: php:8.2-apache
+    container_name: login_web
+    ports:
+      - "8080:80"
+    volumes:
+      - ./app:/var/www/html
+    environment:
+      - DB_HOST=database
+      - DB_NAME=login_system
+      - DB_USER=login_user
+      - DB_PASSWORD=SecurePass123!
+    depends_on:
+      - database
+    networks:
+      - login_network
+    command: bash -c "docker-php-ext-install pdo_mysql mysqli && a2enmod rewrite && apache2-foreground"
+
+  database:
+    image: mysql:8.0
+    container_name: login_database
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: RootPass123!
+      MYSQL_DATABASE: login_system
+      MYSQL_USER: login_user
+      MYSQL_PASSWORD: SecurePass123!
+    ports:
+      - "3307:3306"
+    volumes:
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - db_data:/var/lib/mysql
+    networks:
+      - login_network
+    command: --default-authentication-plugin=mysql_native_password
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: login_phpmyadmin
+    environment:
+      PMA_HOST: database
+      PMA_PORT: 3306
+      PMA_ARBITRARY: 1
+    ports:
+      - "8081:80"
+    depends_on:
+      - database
+    networks:
+      - login_network
+
+networks:
+  login_network:
+    driver: bridge
+
+volumes:
+  db_data:
